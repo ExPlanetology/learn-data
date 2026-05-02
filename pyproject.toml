@@ -1,7 +1,7 @@
 [project]
 name = "learn-data"
 version = "0.1.0"
-description = "Data Science Foundations for Earth and Planetary Scientists"
+description = "Data Science Foundations for Earth and Planetary Sciences"
 license = "GPL-3.0-or-later"
 authors = [
     {name = "Dan J Bower",email = "dbower@eaps.ethz.ch"}
@@ -16,7 +16,7 @@ dependencies = [
     "pandas>=2.3.0",
     "scikit-learn>=1.6.1",
     "statsmodels>=0.14.4",
-    "ipykernel>=6.29.5"
+    "ipykernel>=6.30.0"
 ]
 
 [project.optional-dependencies]

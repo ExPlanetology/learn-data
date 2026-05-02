@@ -1,4 +1,4 @@
-# Data Science Foundations for Earth and Planetary Scientists
+# Data Science Foundations for Earth and Planetary Sciences
 
 Dr. Dan J. Bower<br>
 Senior Scientist<br>
@@ -7,8 +7,7 @@ Department of Earth and Planetary Sciences<br>
 ETH Zurich, Switzerland
 
 ## Overview
-
-Earth and planetary scientists often find themselves repeating similar calculations and data analyses in their research and studies. While these fundamental tasks are essential, many learners and early-career scientists lack a clear, accessible introduction to data science methods that could make these tasks easier, more insightful, and more reproducible.
+Earth and planetary scientists, like all scientists, routinely engage in fundamental activities such as data fitting, regression analysis, and uncertainty estimation. These core tasks are essential for interpreting observations and drawing scientific conclusions, yet many learners and early-career researchers lack a clear, accessible introduction to the data science methods that underpin them. While these activities are common across scientific disciplines, the tools and best practices for performing them efficiently and reproducibly are not always obvious.
 
 This course is built with a clear teaching mission: to introduce key data science tools and concepts in the context of Earth and planetary sciences, providing a hands-on learning experience that bridges theory and practice. Working directly with data through interactive notebooks allows learners to experiment, visualize, and immediately see the effects of their analyses. This hands-on approach deepens understanding, builds intuition, and fosters critical thinking—transforming abstract concepts into practical skills that can be applied confidently to real-world Earth and planetary science problems.
 
