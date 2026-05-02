@@ -1,0 +1,35 @@
+{
+    "autoDocstring.docstringFormat": "google-notypes",
+    "python.analysis.diagnosticMode": "workspace",
+    "[python]": {
+        "editor.defaultFormatter": "charliermarsh.ruff",
+        "editor.formatOnSave": true,
+        "editor.codeActionsOnSave": {
+            "source.fixAll": "explicit",
+            "source.organizeImports": "explicit"
+        }
+    },
+    "notebook.formatOnSave.enabled": true,
+    "notebook.codeActionsOnSave": {
+        "notebook.source.organizeImports": "explicit"
+    },
+    "editor.rulers": [
+        99
+    ],
+    "python.testing.pytestArgs": [
+        "tests"
+    ],
+    "python.testing.unittestEnabled": false,
+    "python.testing.pytestEnabled": false,
+    "[restructuredtext]": {
+        "editor.formatOnSave": true,
+        "editor.wordWrap": "bounded",
+        "editor.rulers": [
+            79
+        ]
+    },
+    "files.associations": {
+        "*.rst": "restructuredtext"
+    },
+    "python-envs.pythonProjects": [],
+}
