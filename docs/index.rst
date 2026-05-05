@@ -19,4 +19,6 @@ https://github.com/ExPlanetology/learn-data
    :numbered:
 
    prologue
-   1_linear_regression
+   1_linear_regression_ols
+   2_linear_regression_wls
+   3_parameter_estimation

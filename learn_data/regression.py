@@ -1,0 +1,220 @@
+# SPDX-FileCopyrightText: 2026 Dan J. Bower <dbower@eaps.ethz.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Core functions"""
+
+from dataclasses import dataclass
+
+import matplotlib.pyplot as plt
+import numpy as np
+import numpy.typing as npt
+import pandas as pd
+import seaborn as sns
+from numpy.random import Generator
+from scipy.stats import gaussian_kde
+from sklearn.preprocessing import StandardScaler
+
+NpFloat = npt.NDArray[np.float64]
+
+SEED: int = 2
+"""Random seed for reproducibility"""
+
+rng: Generator = np.random.default_rng(SEED)  # Create a new generator with a seed
+
+
+def generate_linear_data(
+    m: float,
+    c: float,
+    num: int,
+    x_range: tuple[float, float],
+    x_noise_std: float | NpFloat = 0.0,
+    y_noise_std: float | NpFloat = 0.0,
+) -> tuple[NpFloat, NpFloat, NpFloat, NpFloat]:
+    """Generates linear data points with optional Gaussian noise.
+
+    Args:
+        m: Slope of the linear function
+        c: Intercept of the linear function
+        num: Number of data points to generate
+        x_range: Range (min, max) for true x values
+        x_noise_std: Standard deviation of Gaussian noise added to x. Defaults to 0 for OLS/WLS.
+        y_noise_std: Standard deviation of Gaussian noise added to y. Defaults to 0.
+
+    Returns:
+        Tuple of numpy arrays (x_true, x_obs, y_true, y_obs) representing the generated data points
+    """
+    x_true: NpFloat = np.linspace(*x_range, num=num)
+    x_obs: NpFloat = x_true + rng.normal(0, x_noise_std, size=num)
+
+    y_true: NpFloat = m * x_true + c
+    y_obs: NpFloat = y_true + rng.normal(0, y_noise_std, size=num)
+
+    return x_true, x_obs, y_true, y_obs
+
+
+def plot_true_relationship_and_noisy_data(
+    x_true, y_true, y_obs, y_noise_std, suffix=None
+) -> tuple:
+    """Plots the true relationship and the noisy data with error bars.
+
+    Args:
+        x_true: The true x values (without noise)
+        y_true: The true y values (without noise)
+        y_obs: The observed y values (with noise)
+        y_noise_std: The standard deviation of the noise in the y values
+        suffix: An optional suffix to add to the plot title
+
+    Returns:
+        A tuple containing the figure and axes objects of the plot
+    """
+    fig, ax = plt.subplots()
+    # Plot the true relationship
+    ax.plot(x_true, y_true, "k--", label="True relationship (unknown with real data)")
+    # Plot the noisy data with error bars
+    ax.errorbar(x_true, y_obs, yerr=y_noise_std, fmt="o", label="Noisy data", capsize=3, alpha=0.5)
+    ax.set_xlabel("x")
+    ax.set_ylabel("y")
+    title = f"True relationship and Noisy Data {suffix}" if suffix else ""
+    ax.set_title(title)
+    ax.legend()
+
+    return fig, ax
+
+
+def plot_corner(m_samples, c_samples) -> sns.PairGrid:
+    """Plots a corner plot (pairplot) of the slope and intercept samples.
+
+    Args:
+        m_samples: Posterior samples for the slope parameter
+        c_samples: Posterior samples for the intercept parameter
+
+    Returns:
+        A seaborn PairGrid object containing the corner plot
+    """
+    # Create a DataFrame for seaborn
+    df_mc = pd.DataFrame({"Slope (m)": m_samples, "Intercept (c)": c_samples})
+
+    # Corner plot (pairplot with kind='kde' for joint distribution)
+    g = sns.pairplot(df_mc, kind="kde", diag_kind="kde", plot_kws={"fill": True}, corner=True)
+    g.figure.suptitle("Corner Plot of Slope (m) vs Intercept (c)", y=1.02)
+
+    return g
+
+
+def joint_posterior_map_estimate(m_samples, c_samples) -> tuple[float, float]:
+    """Calculates the joint maximum a posteriori (MAP) estimate for slope and intercept from
+    posterior samples.
+
+    This function estimates the most probable combination of slope and intercept (i.e., the mode
+    of the joint posterior given samples from their posterior distributions, typically obtained via
+    Monte Carlo or MCMC sampling. It uses a 2D Gaussian kernel density estimator (KDE) to
+    approximate the joint probability density of the samples, then finds the grid point with the
+    highest estimated density (the mode).
+
+    Args:
+        m_samples: Posterior samples for the slope parameter.
+        c_samples: Posterior samples for the intercept parameter.
+
+    Returns:
+        A tuple (map_m, map_c) where:
+            map_m: The MAP estimate (mode) for the slope parameter
+            map_c: The MAP estimate (mode) for the intercept parameter
+    """
+    # Set number of grid points as a function of the number of samples
+    n_grid = min(1000, len(m_samples) // 2)
+
+    # Stack the slope and intercept samples into a 2D array for joint analysis
+    # Each column is a sample: [ [m1, m2, ...], [c1, c2, ...] ]
+    samples = np.vstack([m_samples, c_samples])
+
+    kde = gaussian_kde(samples)
+
+    # Create a grid of possible slope and intercept values covering the range of the samples
+    m_grid = np.linspace(m_samples.min(), m_samples.max(), n_grid)
+    c_grid = np.linspace(c_samples.min(), c_samples.max(), n_grid)
+    M, C = np.meshgrid(m_grid, c_grid)
+    positions = np.vstack([M.ravel(), C.ravel()])
+
+    # Evaluate the estimated density at each point on the grid
+    # This gives us a smooth estimate of how likely each (slope, intercept) pair is
+    # The result is reshaped to match the grid shape
+    density = kde(positions).reshape(M.shape)
+
+    # Find the grid point with the highest estimated density (the mode of the joint distribution)
+    max_idx = np.unravel_index(np.argmax(density), density.shape)
+    map_m = M[max_idx]  # MAP estimate for slope
+    map_c = C[max_idx]  # MAP estimate for intercept
+
+    return map_m, map_c
+
+
+@dataclass
+class DataScaler:
+    """Class to handle scaling of data and parameters for regression"""
+
+    x_scaler: StandardScaler
+    y_scaler: StandardScaler
+
+    def __init__(self, x, y) -> None:
+        self.x_scaler = StandardScaler()
+        self.x_scaler.fit(x.reshape(-1, 1))
+        self.y_scaler = StandardScaler()
+        self.y_scaler.fit(y.reshape(-1, 1))
+
+    def transform_x(self, x, x_noise_std=None):
+        """Transforms the x data using the fitted scaler."""
+        x_scaled = self.x_scaler.transform(x.reshape(-1, 1)).flatten()
+        if x_noise_std is not None:
+            x_noise_std_scaled = x_noise_std / self.x_scaler.scale_
+            return x_scaled, x_noise_std_scaled
+        else:
+            return x_scaled
+
+    def transform_y(self, y, y_noise_std=None):
+        """Transforms the y data using the fitted scaler."""
+        y_scaled = self.y_scaler.transform(y.reshape(-1, 1)).flatten()
+        if y_noise_std is not None:
+            y_noise_std_scaled = y_noise_std / self.y_scaler.scale_
+            return y_scaled, y_noise_std_scaled
+        else:
+            return y_scaled
+
+    def scaled_parameters_to_original(self, slope, intercept):
+        """Scales the slope and intercept from scaled units back to original units.
+
+        Args:
+            slope: The slope in scaled units
+            intercept: The intercept in scaled units
+
+        Returns:
+            A tuple containing the slope and intercept in original units
+        """
+        slope_orig = slope * (self.y_scaler.scale_ / self.x_scaler.scale_)  # type: ignore
+        intercept_orig = (
+            self.y_scaler.mean_
+            - slope_orig * self.x_scaler.mean_
+            + intercept * self.y_scaler.scale_
+        )
+        return slope_orig, intercept_orig
+
+    def original_parameters_to_scaled(
+        self,
+        slope,
+        intercept,
+    ) -> tuple:
+        """Scales the slope and intercept from original units to scaled units.
+
+        Args:
+            slope: The slope in original units
+            intercept: The intercept in original units
+
+        Returns:
+            A tuple containing the slope and intercept in scaled units
+        """
+        slope_scaled = slope / (self.y_scaler.scale_ / self.x_scaler.scale_)  # type: ignore
+        intercept_scaled = (
+            intercept - self.y_scaler.mean_ + slope * self.x_scaler.mean_
+        ) / self.y_scaler.scale_
+
+        return slope_scaled, intercept_scaled
