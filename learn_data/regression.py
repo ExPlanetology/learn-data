@@ -54,7 +54,7 @@ def generate_linear_data(
 
 
 def plot_true_relationship_and_noisy_data(
-    x_true, y_true, y_obs, y_noise_std, suffix=None
+    x_true, y_true, y_obs, y_noise_std, suffix=None, x_obs=None, x_noise_std=None
 ) -> tuple:
     """Plots the true relationship and the noisy data with error bars.
 
@@ -64,6 +64,8 @@ def plot_true_relationship_and_noisy_data(
         y_obs: The observed y values (with noise)
         y_noise_std: The standard deviation of the noise in the y values
         suffix: An optional suffix to add to the plot title
+        x_obs: The observed x values (with noise), optional
+        x_noise_std: The standard deviation of the noise in the x values, optional
 
     Returns:
         A tuple containing the figure and axes objects of the plot
@@ -71,8 +73,23 @@ def plot_true_relationship_and_noisy_data(
     fig, ax = plt.subplots()
     # Plot the true relationship
     ax.plot(x_true, y_true, "k--", label="True relationship (unknown with real data)")
+
     # Plot the noisy data with error bars
-    ax.errorbar(x_true, y_obs, yerr=y_noise_std, fmt="o", label="Noisy data", capsize=3, alpha=0.5)
+    if x_obs is not None and x_noise_std is not None:
+        ax.errorbar(
+            x_obs,
+            y_obs,
+            xerr=x_noise_std,
+            yerr=y_noise_std,
+            fmt="o",
+            label="Noisy data",
+            capsize=3,
+            alpha=0.5,
+        )
+    else:
+        ax.errorbar(
+            x_true, y_obs, yerr=y_noise_std, fmt="o", label="Noisy data", capsize=3, alpha=0.5
+        )
     ax.set_xlabel("x")
     ax.set_ylabel("y")
     title = f"True relationship and Noisy Data {suffix}" if suffix else ""

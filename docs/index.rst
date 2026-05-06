@@ -16,9 +16,6 @@ https://github.com/ExPlanetology/learn-data
 .. toctree::
    :maxdepth: 2
    :caption: Content
-   :numbered:
 
    prologue
-   1_linear_regression_ols
-   2_linear_regression_wls
-   3_parameter_estimation
+   linear_regression
