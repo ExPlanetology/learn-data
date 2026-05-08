@@ -18,4 +18,4 @@ https://github.com/ExPlanetology/learn-data
    :caption: Content
 
    prologue
-   linear_regression
+   linear_regression/linear_regression
