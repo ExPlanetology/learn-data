@@ -25,7 +25,7 @@ DOCS_DIRECTORY: Path = Path(__file__).resolve().parent
 # -- Project information -----------------------------------------------------
 
 project = "Data Science Foundations for Earth and Planetary Sciences"
-copyright = "2025, Dan J. Bower"
+copyright = "2026, Dan J. Bower"
 author = "Dr. Dan J. Bower"
 
 # The full version, including alpha/beta/rc tags
@@ -37,11 +37,7 @@ release = "0.1.0"
 # Add any Sphinx extension module names here, as strings. They can be
 # extensions coming with Sphinx (named 'sphinx.ext.*') or your custom
 # ones.
-extensions = [
-    "nbsphinx",
-    "nbsphinx_link",
-    "sphinx_rtd_theme",
-]
+extensions = ["nbsphinx", "nbsphinx_link", "sphinx_rtd_theme"]
 
 # Add any paths that contain templates here, relative to this directory.
 templates_path = ["_templates"]
