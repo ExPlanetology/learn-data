@@ -119,13 +119,12 @@ def plot_corner(m_samples, c_samples) -> sns.PairGrid:
     return g
 
 
-def joint_posterior_map_estimate(m_samples, c_samples) -> tuple[float, float]:
-    """Calculates the joint maximum a posteriori (MAP) estimate for slope and intercept from
-    posterior samples.
+def joint_map_estimate(m_samples, c_samples) -> tuple[float, float]:
+    """Estimates the joint MAP of slope and intercept from posterior samples.
 
     This function estimates the most probable combination of slope and intercept (i.e., the mode
-    of the joint posterior given samples from their posterior distributions, typically obtained via
-    Monte Carlo or MCMC sampling. It uses a 2D Gaussian kernel density estimator (KDE) to
+    of the joint posterior) given samples from their posterior distributions, typically obtained
+    via Monte Carlo or MCMC sampling. It uses a 2D Gaussian kernel density estimator (KDE) to
     approximate the joint probability density of the samples, then finds the grid point with the
     highest estimated density (the mode).
 
@@ -139,7 +138,7 @@ def joint_posterior_map_estimate(m_samples, c_samples) -> tuple[float, float]:
             map_c: The MAP estimate (mode) for the intercept parameter
     """
     # Set number of grid points as a function of the number of samples
-    n_grid = min(1000, len(m_samples) // 2)
+    n_grid = max(100, min(1000, len(m_samples) // 2))
 
     # Stack the slope and intercept samples into a 2D array for joint analysis
     # Each column is a sample: [ [m1, m2, ...], [c1, c2, ...] ]
