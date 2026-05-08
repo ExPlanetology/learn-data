@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Core functions"""
+"""Regression utilities for generating synthetic data, plotting, and parameter estimation."""
 
 from dataclasses import dataclass
 
@@ -20,7 +20,8 @@ NpFloat = npt.NDArray[np.float64]
 SEED: int = 2
 """Random seed for reproducibility"""
 
-rng: Generator = np.random.default_rng(SEED)  # Create a new generator with a seed
+rng: Generator = np.random.default_rng(SEED)
+"""Random number generator instance initialized with a fixed seed for reproducibility"""
 
 
 def generate_linear_data(
@@ -129,8 +130,8 @@ def joint_map_estimate(m_samples, c_samples) -> tuple[float, float]:
     highest estimated density (the mode).
 
     Args:
-        m_samples: Posterior samples for the slope parameter.
-        c_samples: Posterior samples for the intercept parameter.
+        m_samples: Posterior samples for the slope parameter
+        c_samples: Posterior samples for the intercept parameter
 
     Returns:
         A tuple (map_m, map_c) where:
