@@ -9,3 +9,4 @@ Linear Regression
    2_weighted_least_squares
    3_bayesian_y_noise
    4_bayesian_x_y_noise
+   CS_absorption_coefficient
