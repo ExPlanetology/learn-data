@@ -168,7 +168,7 @@ def joint_map_estimate(m_samples, c_samples) -> tuple[float, float]:
 
 @dataclass
 class DataScaler:
-    """Class to handle scaling of data and parameters for regression"""
+    """Class to handle scaling of data and parameters for linear regression"""
 
     x_scaler: StandardScaler
     y_scaler: StandardScaler
@@ -196,6 +196,11 @@ class DataScaler:
             return y_scaled, y_noise_std_scaled
         else:
             return y_scaled
+
+    def inverse_transform_y(self, y_scaled):
+        """Transforms the y data back to original units."""
+        y_original = self.y_scaler.inverse_transform(y_scaled)
+        return y_original
 
     def scaled_parameters_to_original(self, slope, intercept):
         """Scales the slope and intercept from scaled units back to original units.
@@ -235,3 +240,42 @@ class DataScaler:
         ) / self.y_scaler.scale_
 
         return slope_scaled, intercept_scaled
+
+
+def scaled_parameters_to_original(slope, intercept, standard_scaler) -> tuple:
+    """Scales the slope and intercept from scaled units back to original units.
+
+    Args:
+        slope: The slope in scaled units
+        intercept: The intercept in scaled units
+        standard_scaler: The StandardScaler instance used for scaling the data
+
+    Returns:
+        A tuple containing the slope and intercept in original units
+    """
+    slope_orig = slope * (standard_scaler.scale_[1] / standard_scaler.scale_[0])
+    intercept_orig = (
+        standard_scaler.mean_[1]
+        - slope_orig * standard_scaler.mean_[0]
+        + intercept * standard_scaler.scale_[1]
+    )
+    return slope_orig, intercept_orig
+
+
+def original_parameters_to_scaled(slope, intercept, standard_scaler) -> tuple:
+    """Scales the slope and intercept from original units to scaled units.
+
+    Args:
+        slope: The slope in original units
+        intercept: The intercept in original units
+        standard_scaler: The StandardScaler instance used for scaling the data
+
+    Returns:
+        A tuple containing the slope and intercept in scaled units
+    """
+    slope_scaled = slope / (standard_scaler.scale_[1] / standard_scaler.scale_[0])
+    intercept_scaled = (
+        intercept - standard_scaler.mean_[1] + slope * standard_scaler.mean_[0]
+    ) / standard_scaler.scale_[1]
+
+    return slope_scaled, intercept_scaled
