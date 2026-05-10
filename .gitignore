@@ -176,3 +176,4 @@ cython_debug/
 uv.lock
 
 docs/bin/pandoc
+.DS_Store
