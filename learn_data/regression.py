@@ -6,12 +6,14 @@
 
 from dataclasses import dataclass
 
+import arviz as az
 import matplotlib.pyplot as plt
 import numpy as np
 import numpy.typing as npt
 import pandas as pd
 import seaborn as sns
 from numpy.random import Generator
+from scipy.signal import savgol_filter
 from scipy.stats import gaussian_kde
 from sklearn.preprocessing import StandardScaler
 
@@ -100,6 +102,43 @@ def plot_true_relationship_and_noisy_data(
     return fig, ax
 
 
+def plot_hdi_band(ax, x, y_samples, prob: float = 0.94, smooth: bool = True, **fill_kwargs):
+    """Shades the highest density interval (HDI) of y as a band against x.
+
+    This replaces ``az.plot_hdi``, which was removed in ArviZ 1.0. As with the old function,
+    by default the HDI bounds are interpolated onto a regular grid of x values and smoothed
+    with a Savitzky-Golay filter.
+
+    Args:
+        ax: Matplotlib axes to draw on
+        x: The x values, shape (n,)
+        y_samples: Samples of y at each x, with the last axis of length n and all leading axes
+            treated as samples, e.g. (chain, draw, n) or (samples, n)
+        prob: Probability mass contained in the HDI. Defaults to 0.94.
+        smooth: Whether to interpolate and smooth the HDI bounds. Defaults to True.
+        **fill_kwargs: Keyword arguments passed to ``ax.fill_between``, e.g. color, alpha, label
+
+    Returns:
+        The PolyCollection created by ``ax.fill_between``
+    """
+    x = np.asarray(x)
+    y_samples = np.asarray(y_samples).reshape(-1, x.size)
+
+    # az.hdi reduces over the last axis, so put the samples last: result has shape (n, 2)
+    hdi = np.asarray(az.hdi(y_samples.T, prob=prob))
+
+    order = np.argsort(x)
+    x_band, lower, upper = x[order], hdi[order, 0], hdi[order, 1]
+
+    if smooth:
+        x_grid = np.linspace(x_band.min(), x_band.max(), 200)
+        lower = savgol_filter(np.interp(x_grid, x_band, lower), 55, 2, mode="nearest")
+        upper = savgol_filter(np.interp(x_grid, x_band, upper), 55, 2, mode="nearest")
+        x_band = x_grid
+
+    return ax.fill_between(x_band, lower, upper, **fill_kwargs)
+
+
 def plot_corner(m_samples, c_samples) -> sns.PairGrid:
     """Plots a corner plot (pairplot) of the slope and intercept samples.
 
@@ -121,22 +160,24 @@ def plot_corner(m_samples, c_samples) -> sns.PairGrid:
 
 
 def joint_map_estimate(m_samples, c_samples) -> tuple[float, float]:
-    """Estimates the joint MAP of slope and intercept from posterior samples.
+    """Estimates the mode of the joint distribution of slope and intercept from samples.
 
     This function estimates the most probable combination of slope and intercept (i.e., the mode
-    of the joint posterior) given samples from their posterior distributions, typically obtained
-    via Monte Carlo or MCMC sampling. It uses a 2D Gaussian kernel density estimator (KDE) to
-    approximate the joint probability density of the samples, then finds the grid point with the
-    highest estimated density (the mode).
+    of their joint distribution) given samples from that distribution. When the samples come from
+    a Bayesian posterior (e.g. from MCMC), the mode is the maximum a posteriori (MAP) estimate. The
+    function can also be applied to other samples, such as bootstrap samples, in which case the
+    result is simply the mode of the bootstrap distribution. It uses a 2D Gaussian kernel density
+    estimator (KDE) to approximate the joint probability density of the samples, then finds the
+    grid point with the highest estimated density (the mode).
 
     Args:
-        m_samples: Posterior samples for the slope parameter
-        c_samples: Posterior samples for the intercept parameter
+        m_samples: Samples of the slope parameter
+        c_samples: Samples of the intercept parameter
 
     Returns:
         A tuple (map_m, map_c) where:
-            map_m: The MAP estimate (mode) for the slope parameter
-            map_c: The MAP estimate (mode) for the intercept parameter
+            map_m: The mode (the MAP estimate, for posterior samples) of the slope parameter
+            map_c: The mode (the MAP estimate, for posterior samples) of the intercept parameter
     """
     # Set number of grid points as a function of the number of samples
     n_grid = max(100, min(1000, len(m_samples) // 2))
